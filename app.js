@@ -1,50 +1,53 @@
 const express = require("express");
+const { fstat } = require("fs");
 const app = express();
 const PORT = 8081;
 const fs = require("fs");
 
 app.use(express.json());
 
-// Rota para criar novo usuário
-app.post("/usuarios/novo", (req, res) => {
+// Rota para criar novo boletim
+app.post("/boletim", (req, res) => {
     try {
-        const { usuarios: { nome, gmail, senha } } = req.body;
+        const { boletim: { nome, notas } } = req.body; // desestrutura direto
 
-        if (!nome || !gmail || !senha) {
+        if (!nome || !notas) {
             return res.status(400).json({ erro: "Todos os campos são obrigatórios" });
         }
 
-        // Validações
+        // Validação do nome
         if (!isNaN(nome) || nome.length < 3) {
             return res.status(400).json({ erro: "Nome inválido (mínimo 3 caracteres e não pode ser número)" });
         }
 
-        if (!gmail.includes("@")) {
-            return res.status(400).json({ erro: "Email inválido" });
+        for (let i = 0; i < notas.length; i++) {            
+            if (isNaN(notas[i]) || notas[i] < 0 && notas[i] > 10) {
+                return res.status(400).json({ erro: "notas invalida (numero entre 0 e 10 e não pode ser letras)" });
+            }
         }
 
-        if (senha.length < 4) {
-            return res.status(400).json({ erro: "Senha deve ter pelo menos 4 caracteres" });
+
+        // Cálculo da média
+        let soma = 0;
+        for (let i = 0; i < notas.length; i++) {
+            soma += notas[i];
         }
-        // Se passar por todas as validações:
-        let usuarios = [];
-        const arquivoJson = './usuarios.json';
-        const novoUser = { nome, gmail, senha };
-        
-        if (fs.existsSync(arquivoJson)) {
-            usuarios = JSON.parse(fs.readFileSync(arquivoJson, 'utf-8')); // verificação se o arquivo ta vazio
-            usuarios.push(novoUser);
-            fs.writeFileSync(arquivoJson, JSON.stringify(usuarios,null,2), 'utf8');
+        let media = soma / notas.length;
+        let situacao;
+        if (media >= 7) {
+            situacao = "aprovado"
         } else {
-            usuarios.push(novoUser);
-            fs.writeFileSync(arquivoJson, JSON.stringify(usuarios,null,2), 'utf8');
-            // Se o arquivo não existe, ele cria como se fosse um valor vazio e o salva
+            situacao = "reprovado"
         }
+
 
         res.status(201).json({
-            mensagem: "você foi cadastrado no sistema",
-            usuario:  novoUser
+            nome,
+            notas,
+            media,
+            situacao
         });
+
     } catch (error) {
         console.error("Erro ao processar requisição", error);
         res.status(500).send("Erro interno no servidor");
