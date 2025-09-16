@@ -11,6 +11,11 @@ app.post("/soma", (req, res) => {
     try {
         const { numeros } = req.body; // Desestrutura o array 'numeros' enviado no corpo da requisição
         
+        const numerosValidos = numeros.filter(
+            (num) => typeof num === "number" && isNaN(numeros)
+        );
+
+
         // Verifica se o campo está vazio
         if (numeros == "") {
             return res.status(400).json({ erro: "numero vazio(tem que ser digitado um valor numerico)" });
@@ -18,11 +23,7 @@ app.post("/soma", (req, res) => {
 
         // Cálculo da soma
         let soma = 0;
-        soma = numeros.reduce((valorAcumlado, numeroAtual) => {
-            // Se algum valor não for numérico, retorna erro
-            if (isNaN(numeroAtual)) {
-                return res.status(400).json({ erro: "Não numérico" });
-            }
+        soma = numerosValidos.reduce((valorAcumlado, numeroAtual) => {
             return valorAcumlado + numeroAtual; // Acumula os valores
         });
 
